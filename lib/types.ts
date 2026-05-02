@@ -83,3 +83,12 @@ export interface WorkTimelineRecord {
   growthFocus: string;
   createdAt: string;
 }
+
+export interface ProviderPreferences {
+  kind: "mock" | "anthropic-compatible";
+  source: "environment" | "user" | "internal-proxy" | "local-model";
+  model: string;
+  baseUrl: string;
+  apiKey: string;
+  embeddingsPath: string;
+}

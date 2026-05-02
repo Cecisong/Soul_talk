@@ -5,9 +5,11 @@ import { ChatComposer } from "@/components/chat-composer";
 import { ChatMessages } from "@/components/chat-messages";
 import { ModeHero } from "@/components/mode-hero";
 import { ModeSwitcher } from "@/components/mode-switcher";
+import { ProviderSettings } from "@/components/provider-settings";
 import { SummaryCard } from "@/components/summary-card";
+import { zh } from "@/lib/copy/zh";
 import { createId } from "@/lib/utils/id";
-import { type ChatMessage, type ModeCardData, type VersionMode } from "@/lib/types";
+import { type ChatMessage, type ModeCardData, type ProviderPreferences, type VersionMode } from "@/lib/types";
 
 export function ChatWorkspace({ mode }: { mode: VersionMode }) {
   const [conversationId, setConversationId] = useState<string | undefined>();
@@ -15,6 +17,7 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
   const [summary, setSummary] = useState<ModeCardData | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [provider, setProvider] = useState<ProviderPreferences | null>(null);
 
   async function handleSubmit(content: string) {
     setIsPending(true);
@@ -38,7 +41,8 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
         body: JSON.stringify({
           conversationId,
           mode,
-          message: content
+          message: content,
+          provider
         })
       });
 
@@ -65,7 +69,7 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
         }
       ]);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "暂时没能完成整理，请稍后再试。");
+      setError(requestError instanceof Error ? requestError.message : zh.errors.requestFailed);
     } finally {
       setIsPending(false);
     }
@@ -79,6 +83,7 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
       <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <div className="flex flex-col gap-6">
           <ChatComposer disabled={isPending} onSubmit={handleSubmit} />
+          <ProviderSettings value={provider} onChange={setProvider} />
           {error ? (
             <div className="rounded-[24px] border border-clay/30 bg-peach/35 px-4 py-3 text-sm leading-7 text-ink">
               {error}

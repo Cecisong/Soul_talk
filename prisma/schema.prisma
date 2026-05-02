@@ -26,13 +26,14 @@ enum StagePeriod {
 }
 
 model User {
-  id             String         @id @default(cuid())
-  email          String?        @unique
-  displayName    String?
-  preferredMode  VersionMode?
-  conversations  Conversation[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                String            @id @default(cuid())
+  email             String?           @unique
+  displayName       String?
+  preferredMode     VersionMode?
+  conversations     Conversation[]
+  preferenceProfile PreferenceProfile?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model Conversation {
@@ -124,11 +125,13 @@ model MemoryItem {
 }
 
 model PreferenceProfile {
-  id         String   @id @default(cuid())
-  userId     String   @unique
-  payload    Json
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  payload   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model GrowthAxis {

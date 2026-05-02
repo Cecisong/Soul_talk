@@ -1,5 +1,6 @@
 "use client";
 
+import { zh } from "@/lib/copy/zh";
 import { type ModeCardData, type VersionMode } from "@/lib/types";
 
 export function SummaryCard({
@@ -12,9 +13,9 @@ export function SummaryCard({
   if (!summary) {
     return (
       <section className="rounded-[28px] border border-white/60 bg-white/68 p-5 shadow-soft backdrop-blur">
-        <h3 className="text-base font-semibold text-ink">Stage result</h3>
+        <h3 className="text-base font-semibold text-ink">{zh.summary.emptyTitle}</h3>
         <p className="mt-3 text-sm leading-7 text-ink/72">
-          This panel shows the stage summary, key points, and one very small next step. When the mode changes, the output structure changes too.
+          {zh.summary.emptyDescription}
         </p>
       </section>
     );
@@ -24,7 +25,7 @@ export function SummaryCard({
     <section className="rounded-[28px] border border-white/60 bg-white/72 p-5 shadow-soft backdrop-blur">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-ink/60">{mode === "emotion" ? "Emotion summary" : "Work summary"}</p>
+          <p className="text-sm text-ink/60">{mode === "emotion" ? zh.summary.emotionTitle : zh.summary.workTitle}</p>
           <h3 className="mt-1 text-xl font-semibold text-ink">{summary.title}</h3>
         </div>
         <span className="rounded-full bg-peach/55 px-3 py-1 text-xs text-ink">{summary.highlightLabel}</span>
@@ -36,7 +37,7 @@ export function SummaryCard({
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="rounded-3xl border border-moss/20 bg-paper/55 p-4">
-          <h4 className="text-sm font-semibold text-ink">Key points</h4>
+          <h4 className="text-sm font-semibold text-ink">{zh.summary.keyPoints}</h4>
           <ul className="mt-3 space-y-2 text-sm leading-7 text-ink/78">
             {summary.keyPoints.map((item) => (
               <li key={item}>- {item}</li>
@@ -48,20 +49,20 @@ export function SummaryCard({
           <h4 className="text-sm font-semibold text-ink">{summary.highlightLabel}</h4>
           <p className="mt-3 text-sm leading-7 text-ink/78">{summary.highlightContent}</p>
           <div className="mt-4 rounded-2xl bg-white/80 px-3 py-3 text-sm leading-6 text-ink/80">
-            <span className="font-medium">Smallest next step: </span>
+            <span className="font-medium">{zh.summary.nextStep}</span>
             {summary.nextStep}
           </div>
         </div>
       </div>
 
       <div className="mt-4 rounded-3xl border border-moss/20 bg-white/70 p-4">
-        <h4 className="text-sm font-semibold text-ink">Stage focus</h4>
+        <h4 className="text-sm font-semibold text-ink">{zh.summary.stageFocus}</h4>
         <p className="mt-2 text-sm leading-7 text-ink/76">{summary.stageFocus}</p>
       </div>
 
       {"timeline" in summary ? (
         <div className="mt-4 rounded-3xl border border-lake/25 bg-lake/10 p-4">
-          <h4 className="text-sm font-semibold text-ink">Project timeline</h4>
+          <h4 className="text-sm font-semibold text-ink">{zh.summary.timeline}</h4>
           <div className="mt-3 space-y-3">
             {summary.timeline.map((item) => (
               <div key={item.label} className="rounded-2xl bg-white/80 px-4 py-3">
@@ -74,7 +75,7 @@ export function SummaryCard({
       ) : (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="rounded-3xl border border-clay/20 bg-peach/18 p-4">
-            <h4 className="text-sm font-semibold text-ink">Pressure sources</h4>
+            <h4 className="text-sm font-semibold text-ink">{zh.summary.pressure}</h4>
             <ul className="mt-3 space-y-2 text-sm leading-7 text-ink/78">
               {summary.pressureSources.map((item) => (
                 <li key={item}>- {item}</li>
@@ -82,7 +83,7 @@ export function SummaryCard({
             </ul>
           </div>
           <div className="rounded-3xl border border-moss/20 bg-moss/10 p-4">
-            <h4 className="text-sm font-semibold text-ink">Recovery signals</h4>
+            <h4 className="text-sm font-semibold text-ink">{zh.summary.recovery}</h4>
             <ul className="mt-3 space-y-2 text-sm leading-7 text-ink/78">
               {summary.recoverySignals.map((item) => (
                 <li key={item}>- {item}</li>

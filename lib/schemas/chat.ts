@@ -5,9 +5,9 @@ export const providerConfigSchema = z.object({
   kind: z.enum(["mock", "anthropic-compatible"]).default("mock"),
   source: z.enum(["environment", "user", "internal-proxy", "local-model"]).default("environment"),
   model: z.string().min(1),
-  baseUrl: z.string().optional(),
-  apiKey: z.string().optional(),
-  embeddingsPath: z.string().optional()
+  baseUrl: z.string().default(""),
+  apiKey: z.string().default(""),
+  embeddingsPath: z.string().default("")
 });
 
 export const chatRequestSchema = z.object({
@@ -57,3 +57,4 @@ export const chatResponseSchema = z.object({
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
+export type ProviderConfigInput = z.infer<typeof providerConfigSchema>;

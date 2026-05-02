@@ -1,16 +1,17 @@
 import { type VersionMode } from "@/lib/types";
+import { zh } from "@/lib/copy/zh";
 
 export function ModeHero({ mode }: { mode: VersionMode }) {
   const copy = mode === "emotion"
     ? {
-        eyebrow: "emotion mode",
-        title: "A gentle place to look back on how you have been feeling lately.",
-        description: "The focus is not what you finished today. It is the emotional pattern, pressure sources, and recovery signals across a stretch of time."
+        eyebrow: zh.hero.emotionEyebrow,
+        title: zh.hero.emotionTitle,
+        description: zh.hero.emotionDescription
       }
     : {
-        eyebrow: "work mode",
-        title: "Turn a tangled stretch of work into lighter, clearer stages.",
-        description: "This is not a task manager. It is a work-sorting space that stays emotionally friendly while surfacing timeline, blockers, and growth rhythm."
+        eyebrow: zh.hero.workEyebrow,
+        title: zh.hero.workTitle,
+        description: zh.hero.workDescription
       };
 
   return (

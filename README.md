@@ -7,9 +7,11 @@
 - Next.js App Router 项目骨架
 - `emotion` / `work` 双路由页面
 - 前端对话流与阶段结果卡片
+- 中文 UI 文案安全恢复，避免终端编码污染源码
+- 可持久化的 provider 设置页与 API
 - AI provider 抽象层：`generate()` / `stream()` / `embed()`
 - Prompt 分层：人格 Prompt / 模式 Prompt / 任务 Prompt
-- Mini 版本地 JSON 持久化
+- Prisma 数据层接入，运行失败时回退到本地 JSON 存储
 - Full 预留 Prisma 数据模型
 
 ## 启动
@@ -20,6 +22,8 @@ npm run dev
 ```
 
 如果暂时没有配置模型服务，默认使用 `mock` provider，便于先跑通页面和闭环。
+
+默认会优先尝试 Prisma 数据层；如果当前环境无法执行 Prisma schema engine，代码会自动回退到 `data/store.json` 和 `data/settings.json`，不阻塞 Mini 闭环演示。
 
 ## Provider 配置
 
@@ -38,6 +42,15 @@ AI_PROVIDER_SOURCE="environment"
 - `AI_PROVIDER_BASE_URL`
 - `AI_PROVIDER_API_KEY`
 - `AI_PROVIDER_MODEL`
+
+也可以直接在应用内的 `AI 设置` 面板或 [`/settings`](http://localhost:3000/settings) 页面里切换：
+
+- provider 类型
+- key 来源
+- `base_url`
+- `api_key`
+- `model`
+- embeddings 路径
 
 ## 目录
 
