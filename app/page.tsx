@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { zh } from "@/lib/copy/zh";
 
@@ -28,6 +29,14 @@ export default function HomePage() {
             <p className="text-sm text-ink/55">work</p>
             <h2 className="mt-2 text-xl font-semibold">{zh.home.workTitle}</h2>
             <p className="mt-2 text-sm leading-6 text-ink/72">{zh.home.workDesc}</p>
+          </Link>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-ink/70">
+          <Link href={"/settings" as Route} className="underline-offset-4 hover:underline">
+            AI 设置
+          </Link>
+          <Link href={"/figma" as Route} className="underline-offset-4 hover:underline">
+            Figma 双轨工作流
           </Link>
         </div>
       </div>

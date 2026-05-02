@@ -1,23 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import type { Route } from "next";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatMessages } from "@/components/chat-messages";
+import { ConversationList } from "@/components/conversation-list";
 import { ModeHero } from "@/components/mode-hero";
 import { ModeSwitcher } from "@/components/mode-switcher";
 import { ProviderSettings } from "@/components/provider-settings";
 import { SummaryCard } from "@/components/summary-card";
 import { zh } from "@/lib/copy/zh";
 import { createId } from "@/lib/utils/id";
-import { type ChatMessage, type ModeCardData, type ProviderPreferences, type VersionMode } from "@/lib/types";
+import {
+  type ChatMessage,
+  type ConversationDetail,
+  type ConversationListItem,
+  type ModeCardData,
+  type ProviderPreferences,
+  type VersionMode
+} from "@/lib/types";
+
+function buildHref(mode: VersionMode, conversationId?: string): Route {
+  const pathname = mode === "emotion" ? "/emotion" : "/work";
+  return (conversationId ? `${pathname}?conversation=${conversationId}` : pathname) as Route;
+}
 
 export function ChatWorkspace({ mode }: { mode: VersionMode }) {
-  const [conversationId, setConversationId] = useState<string | undefined>();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedConversationId = searchParams.get("conversation") ?? undefined;
+
+  const [conversationId, setConversationId] = useState<string | undefined>(requestedConversationId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [summary, setSummary] = useState<ModeCardData | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [provider, setProvider] = useState<ProviderPreferences | null>(null);
+  const [conversations, setConversations] = useState<ConversationListItem[]>([]);
+  const [isLoadingConversation, setIsLoadingConversation] = useState(false);
+
+  const activeConversationId = useMemo(() => requestedConversationId ?? conversationId, [requestedConversationId, conversationId]);
+
+  async function refreshConversations() {
+    try {
+      const response = await fetch("/api/conversations", { cache: "no-store" });
+      const payload = await response.json() as { conversations?: ConversationListItem[]; error?: string };
+
+      if (!response.ok || !payload.conversations) {
+        throw new Error(payload.error ?? zh.workspace.loadConversationsFailed);
+      }
+
+      setConversations(payload.conversations);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : zh.workspace.loadConversationsFailed);
+    }
+  }
+
+  useEffect(() => {
+    void refreshConversations();
+  }, []);
+
+  useEffect(() => {
+    if (!requestedConversationId) {
+      setConversationId(undefined);
+      setMessages([]);
+      setSummary(null);
+      return;
+    }
+
+    let active = true;
+
+    async function loadConversation() {
+      setIsLoadingConversation(true);
+      setError(null);
+
+      try {
+        const response = await fetch(`/api/conversations/${requestedConversationId}`, { cache: "no-store" });
+        const payload = await response.json() as ConversationDetail & { error?: string };
+
+        if (!response.ok) {
+          throw new Error(payload.error ?? zh.workspace.loadConversationFailed);
+        }
+
+        if (!active) {
+          return;
+        }
+
+        if (payload.mode !== mode) {
+          router.replace(buildHref(payload.mode, payload.id));
+          return;
+        }
+
+        setConversationId(payload.id);
+        setMessages(payload.messages);
+        setSummary(payload.latestSummary?.payload ?? null);
+      } catch (loadError) {
+        if (active) {
+          setError(loadError instanceof Error ? loadError.message : zh.workspace.loadConversationFailed);
+        }
+      } finally {
+        if (active) {
+          setIsLoadingConversation(false);
+        }
+      }
+    }
+
+    void loadConversation();
+
+    return () => {
+      active = false;
+    };
+  }, [requestedConversationId, mode, router]);
 
   async function handleSubmit(content: string) {
     setIsPending(true);
@@ -57,7 +152,9 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
         summary: ModeCardData;
       };
 
-      setConversationId(payload.conversationId);
+      const nextConversationId = payload.conversationId;
+
+      setConversationId(nextConversationId);
       setSummary(payload.summary);
       setMessages((current) => [
         ...current,
@@ -68,6 +165,12 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
           createdAt: new Date().toISOString()
         }
       ]);
+
+      if (!requestedConversationId || requestedConversationId !== nextConversationId) {
+        router.replace(`${pathname}?conversation=${nextConversationId}` as Route);
+      }
+
+      await refreshConversations();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : zh.errors.requestFailed);
     } finally {
@@ -80,17 +183,29 @@ export function ChatWorkspace({ mode }: { mode: VersionMode }) {
       <ModeHero mode={mode} />
       <ModeSwitcher currentMode={mode} />
 
-      <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      <section className="grid gap-6 xl:grid-cols-[0.86fr_1.14fr_0.92fr]">
+        <ConversationList
+          conversations={conversations}
+          currentMode={mode}
+          activeConversationId={activeConversationId}
+        />
+
         <div className="flex flex-col gap-6">
-          <ChatComposer disabled={isPending} onSubmit={handleSubmit} />
+          <ChatComposer disabled={isPending || isLoadingConversation} onSubmit={handleSubmit} />
           <ProviderSettings value={provider} onChange={setProvider} />
           {error ? (
             <div className="rounded-[24px] border border-clay/30 bg-peach/35 px-4 py-3 text-sm leading-7 text-ink">
               {error}
             </div>
           ) : null}
+          {isLoadingConversation ? (
+            <div className="rounded-[24px] border border-white/60 bg-white/72 px-4 py-3 text-sm leading-7 text-ink">
+              {zh.workspace.loadingConversation}
+            </div>
+          ) : null}
           <ChatMessages messages={messages} />
         </div>
+
         <SummaryCard mode={mode} summary={summary} />
       </section>
     </main>

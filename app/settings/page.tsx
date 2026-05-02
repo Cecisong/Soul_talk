@@ -1,5 +1,8 @@
 "use client";
 
+"use client";
+
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { ProviderSettings } from "@/components/provider-settings";
@@ -21,9 +24,14 @@ export default function SettingsPage() {
           \u804a\u5929\u9875\u4e5f\u4f1a\u76f4\u63a5\u8bfb\u53d6\u8fd9\u4e9b\u8bbe\u7f6e\u3002
         </p>
         <div className="mt-4">
-          <Link href="/emotion" className="text-sm text-ink/75 underline-offset-4 hover:underline">
-            \u8fd4\u56de\u5bf9\u8bdd
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href={"/emotion" as Route} className="text-sm text-ink/75 underline-offset-4 hover:underline">
+              \u8fd4\u56de\u5bf9\u8bdd
+            </Link>
+            <Link href={"/figma" as Route} className="text-sm text-ink/75 underline-offset-4 hover:underline">
+              Figma \u53cc\u8f68\u5de5\u4f5c\u6d41
+            </Link>
+          </div>
         </div>
       </section>
 

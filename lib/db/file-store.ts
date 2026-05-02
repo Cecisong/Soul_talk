@@ -45,3 +45,5 @@ export async function writeStore(store: StoreShape): Promise<void> {
   await mkdir(path.dirname(storePath), { recursive: true });
   await writeFile(storePath, JSON.stringify(store, null, 2), "utf8");
 }
+
+export type { StoreShape };

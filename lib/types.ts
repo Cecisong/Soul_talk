@@ -92,3 +92,24 @@ export interface ProviderPreferences {
   apiKey: string;
   embeddingsPath: string;
 }
+
+export interface LatestSummaryPreview {
+  id: string;
+  mode: VersionMode;
+  title: string;
+  createdAt: string;
+  payload: ModeCardData;
+}
+
+export interface ConversationListItem {
+  id: string;
+  title: string;
+  mode: VersionMode;
+  createdAt: string;
+  updatedAt: string;
+  latestSummary: LatestSummaryPreview | null;
+}
+
+export interface ConversationDetail extends ConversationListItem {
+  messages: ChatMessage[];
+}

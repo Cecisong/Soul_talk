@@ -52,6 +52,29 @@ AI_PROVIDER_SOURCE="environment"
 - `model`
 - embeddings 路径
 
+## 历史会话
+
+Mini 当前支持：
+
+- 历史会话列表
+- 重新打开历史 conversation
+- 恢复消息流与最近一次阶段总结
+- 根据会话模式自动落在 `/emotion` 或 `/work`
+
+当前仍是单机单用户假设：
+
+- 新设备默认视为新用户
+- 不做跨设备历史迁移
+- 数据保存在当前设备本地
+
+## Figma 双轨
+
+项目内置了 [`/figma`](http://localhost:3000/figma) 页面，用来固定第一版 Figma 双轨节奏：
+
+- 浏览器页面作为交互真相源
+- 首页、情绪版、工作版、设置页作为关键同步目标
+- Figma 先承担视觉打磨和评审用途
+
 ## 目录
 
 - `app/`: 页面与 API 路由

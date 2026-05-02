@@ -5,9 +5,12 @@ import { nowIso } from "@/lib/utils/date";
 import { createId } from "@/lib/utils/id";
 import {
   type ChatMessage,
+  type ConversationDetail,
+  type ConversationListItem,
   type ConversationRecord,
   type EmotionCardData,
   type EmotionSnapshotRecord,
+  type LatestSummaryPreview,
   type StageSummaryRecord,
   type VersionMode,
   type WorkCardData,
@@ -45,6 +48,164 @@ async function ensureDemoUser(userId: string) {
       displayName: "Demo User"
     }
   });
+}
+
+function fromPrismaStagePeriod(period: StagePeriod): StageSummaryRecord["period"] {
+  if (period === StagePeriod.project_phase) {
+    return "project-phase";
+  }
+
+  if (period === StagePeriod.growth_phase) {
+    return "growth-phase";
+  }
+
+  return period;
+}
+
+function buildLatestSummary(summary: {
+  id: string;
+  mode: VersionMode;
+  title: string;
+  createdAt: string;
+  payload: LatestSummaryPreview["payload"];
+} | undefined): LatestSummaryPreview | null {
+  if (!summary) {
+    return null;
+  }
+
+  return {
+    id: summary.id,
+    mode: summary.mode,
+    title: summary.title,
+    createdAt: summary.createdAt,
+    payload: summary.payload
+  };
+}
+
+export async function listConversations(): Promise<ConversationListItem[]> {
+  if (isPrismaEnabled()) {
+    try {
+      await ensureDemoUser(DEMO_USER_ID);
+
+      const conversations = await prisma.conversation.findMany({
+        where: { userId: DEMO_USER_ID },
+        orderBy: { updatedAt: "desc" },
+        include: {
+          stageSummaries: {
+            orderBy: { createdAt: "desc" },
+            take: 1
+          }
+        }
+      });
+
+      return conversations.map((conversation) => {
+        const latest = conversation.stageSummaries[0];
+
+        return {
+          id: conversation.id,
+          title: conversation.title,
+          mode: conversation.mode,
+          createdAt: conversation.createdAt.toISOString(),
+          updatedAt: conversation.updatedAt.toISOString(),
+          latestSummary: latest
+            ? {
+                id: latest.id,
+                mode: latest.mode,
+                title: latest.title,
+                createdAt: latest.createdAt.toISOString(),
+                payload: latest.payload as unknown as LatestSummaryPreview["payload"]
+              }
+            : null
+        };
+      });
+    } catch {
+      // Fall through to the local JSON store when Prisma is unavailable.
+    }
+  }
+
+  const store = await readStore();
+  const summariesByConversation = new Map<string, StageSummaryRecord[]>();
+
+  for (const summary of store.stageSummaries) {
+    const current = summariesByConversation.get(summary.conversationId) ?? [];
+    current.push(summary);
+    summariesByConversation.set(summary.conversationId, current);
+  }
+
+  return [...store.conversations]
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .map((conversation) => {
+      const latest = (summariesByConversation.get(conversation.id) ?? [])
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+      return {
+        id: conversation.id,
+        title: conversation.title,
+        mode: conversation.mode,
+        createdAt: conversation.createdAt,
+        updatedAt: conversation.updatedAt,
+        latestSummary: latest
+          ? {
+              id: latest.id,
+              mode: latest.mode,
+              title: latest.title,
+              createdAt: latest.createdAt,
+              payload: latest.payload
+            }
+          : null
+      };
+    });
+}
+
+export async function getLatestSummary(conversationId: string): Promise<LatestSummaryPreview | null> {
+  if (isPrismaEnabled()) {
+    try {
+      const latest = await prisma.stageSummary.findFirst({
+        where: { conversationId },
+        orderBy: { createdAt: "desc" }
+      });
+
+      if (latest) {
+        return {
+          id: latest.id,
+          mode: latest.mode,
+          title: latest.title,
+          createdAt: latest.createdAt.toISOString(),
+          payload: latest.payload as unknown as LatestSummaryPreview["payload"]
+        };
+      }
+    } catch {
+      // Fall through to the local JSON store when Prisma is unavailable.
+    }
+  }
+
+  const store = await readStore();
+  const latest = store.stageSummaries
+    .filter((item) => item.conversationId === conversationId)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+  return buildLatestSummary(latest);
+}
+
+export async function getConversationDetail(conversationId: string): Promise<ConversationDetail | undefined> {
+  const conversation = await getConversation(conversationId);
+
+  if (!conversation) {
+    return undefined;
+  }
+
+  const messages = await getMessages(conversationId);
+  const latestSummary = await getLatestSummary(conversationId);
+
+  return {
+    id: conversation.id,
+    title: conversation.title,
+    mode: conversation.mode,
+    createdAt: conversation.createdAt,
+    updatedAt: conversation.updatedAt,
+    messages,
+    latestSummary
+  };
 }
 
 export async function getConversation(conversationId: string): Promise<ConversationRecord | undefined> {
@@ -243,7 +404,7 @@ export async function saveStageSummary(input: {
         id: summary.id,
         conversationId: summary.conversationId,
         mode: summary.mode,
-        period: summary.period === StagePeriod.project_phase ? "project-phase" : summary.period === StagePeriod.growth_phase ? "growth-phase" : summary.period,
+        period: fromPrismaStagePeriod(summary.period),
         title: summary.title,
         payload: input.payload,
         createdAt: summary.createdAt.toISOString()
